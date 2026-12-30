@@ -2,6 +2,7 @@
    - mobile menu
    - highlights the current page or section in the menu
    - EN / 中文 switch (remembers the choice)
+   - blocks fading in as they scroll into view, and the counting Results figures
    - picture viewer for the photo sets on the Services page
    - contact form: validation and sending through Web3Forms
      (settings live on the <form> tag at the bottom of every page)
@@ -11,6 +12,7 @@
 
   const zh = document.documentElement.lang.toLowerCase().startsWith('zh');
   const openedAt = Date.now();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window);
 
   /* ---------- Footer year ---------- */
   const year = document.getElementById('year');
@@ -95,6 +97,79 @@
       if (currentSection && window.scrollY > 200) a.hash = currentSection;
     });
   });
+
+  /* ---------- Fade in on scroll ----------
+     Each block of a section (its heading, a grid column, a case, a picture set)
+     fades up a little the first time it scrolls into view. Only blocks below
+     the first screen are hidden, so nothing visible on arrival blinks. Skipped
+     for visitors who ask for reduced motion; without scripts everything shows. */
+  if (!calm) {
+    const blocks = [...document.querySelectorAll(
+      'main > section:not(.hero, .page-head) .wrap > *, .products-art > figure, .products-copy'
+    )].filter(el => el.getBoundingClientRect().top > innerHeight);
+    const shown = new IntersectionObserver(entries => {
+      let n = 0;
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const el = entry.target;
+        shown.unobserve(el);
+        el.style.transitionDelay = `${Math.min(n++, 3) * 90}ms`; // blocks arriving together follow one another
+        el.classList.add('is-in');
+        const done = e => {
+          if (e.target !== el) return; // a button inside finishing its own hover effect
+          el.removeEventListener('transitionend', done);
+          el.classList.remove('reveal', 'is-in');
+          el.style.removeProperty('transition-delay');
+        };
+        el.addEventListener('transitionend', done);
+      }
+    }, { rootMargin: '0px 0px -8% 0px' });
+    for (const el of blocks) { el.classList.add('reveal'); shown.observe(el); }
+  }
+
+  /* ---------- Counting figures ----------
+     Numbers marked data-count (the Results row on Home) count up from zero the
+     first time they come into view. Screen readers get the final figure only. */
+  const counters = calm ? [] : [...document.querySelectorAll('[data-count]')];
+  if (counters.length) {
+    const ease = t => 1 - (1 - t) ** 4;
+    const run = el => {
+      const { from, to, format } = el.counter;
+      const start = performance.now();
+      const step = now => {
+        const t = Math.min(1, (now - start) / 1600);
+        el.counter.shown.textContent = format(from + (to - from) * ease(t));
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const counted = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        counted.unobserve(entry.target);
+        run(entry.target);
+      }
+    }, { rootMargin: '0px 0px -12% 0px' });
+    for (const el of counters) {
+      const text = el.textContent.trim();
+      const m = text.match(/\d[\d,]*(\.\d+)?/);
+      if (!m) continue;
+      const decimals = m[1] ? m[1].length - 1 : 0;
+      const number = new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: m[0].includes(','),
+      });
+      const before = text.slice(0, m.index), after = text.slice(m.index + m[0].length);
+      const shown = document.createElement('span');
+      shown.setAttribute('aria-hidden', 'true');
+      const real = document.createElement('span');
+      real.className = 'sr-only';
+      real.textContent = text;
+      el.replaceChildren(shown, real);
+      el.counter = { shown, from: 0, to: parseFloat(m[0].replace(/,/g, '')), format: v => before + number.format(v) + after };
+      shown.textContent = el.counter.format(0);
+      counted.observe(el);
+    }
+  }
 
   /* ---------- Picture viewer ----------
      Pictures in a set (a[data-lightbox]) open full size over the page, with
@@ -204,7 +279,6 @@
     retry: 'Please try again, or email us directly at ',
     end: '.',
   };
-  const messages = T;
   // Enquiries from the Chinese page are marked, so they can be answered in Chinese.
   const siteLabel = zh ? 'Website enquiry (Chinese site)' : 'Website enquiry';
   const language = zh ? 'Chinese (中文)' : 'English';
@@ -212,7 +286,7 @@
   const required = [...form.querySelectorAll('[required]')];
 
   function problemWith(input) {
-    const m = messages[input.name] || {};
+    const m = T[input.name] || {};
     const value = input.value.trim();
     if (!value) return m.valueMissing || input.validationMessage;
     if (input.type === 'email' && (input.validity.typeMismatch || !emailPattern.test(value))) return m.typeMismatch;
@@ -393,8 +467,8 @@
   if (!stage) return;
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
   if (quiet) return;
-  const start = () => import('./turbine3d.js?v=2')
-    .then(m => { stage.turbine = m.mount(stage); })
+  const start = () => import('./turbine3d.js?v=3')
+    .then(m => m.mount(stage))
     .catch(err => console.warn('3D turbine unavailable, keeping the still image.', err));
   const later = () => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 200));
   if (document.readyState === 'complete') later();

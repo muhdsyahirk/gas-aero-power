@@ -508,6 +508,7 @@ h3 { font-weight: 700; font-stretch: 108%; }
 }
 .company-copy h2 { max-width: 17ch; }
 .company-copy p:not(.lead) { max-width: 38em; }
+.company-copy .btn { margin-top: 12px; }
 
 .figures { margin: 0; border-top: 2px solid var(--ink); }
 .figure {
@@ -546,7 +547,6 @@ h3 { font-weight: 700; font-stretch: 108%; }
 @media (max-width: 820px) {
   .mission-grid { grid-template-columns: minmax(0, 1fr); }
 }
-.company-copy .btn { margin-top: 12px; }
 .mission { border-top: 1px solid var(--line); }
 .mission li {
   position: relative;
@@ -845,7 +845,7 @@ h3 { font-weight: 700; font-stretch: 108%; }
   white-space: nowrap;
 }
 .proof-figures dd { margin: 12px 0 0; font-size: 15px; color: var(--muted); }
-
+.proof-figures [data-count] { font-variant-numeric: tabular-nums; } /* digits keep their width while counting */
 
 @media (max-width: 900px) {
   .proof-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1029,11 +1029,33 @@ h3 { font-weight: 700; font-stretch: 108%; }
   margin-top: -6px;
   border-radius: 50%;
   background: var(--sky);
-  box-shadow: 0 0 0 5px rgba(142, 193, 242, .25), 0 0 0 12px rgba(142, 193, 242, .1);
+  box-shadow: 0 0 0 5px rgba(142, 193, 242, .25), 0 0 14px 4px rgba(142, 193, 242, .45);
+}
+.pin::after { /* a ring that slowly spreads out from the office and fades */
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -6px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 1px solid rgba(142, 193, 242, .9);
+  border-radius: 50%;
+  background: rgba(142, 193, 242, .22);
+  opacity: 0;
+  animation: pin-glow 3.6s cubic-bezier(.2, .55, .4, 1) infinite;
+}
+.pin:nth-child(2)::after { animation-delay: -1.2s; }
+.pin:nth-child(3)::after { animation-delay: -2.4s; }
+@keyframes pin-glow {
+  0% { transform: scale(1); opacity: 1; }
+  70%, 100% { transform: scale(4.6); opacity: 0; }
 }
 /* offices near the right edge are labelled on their left */
 .pin-left { left: auto; right: calc(100% - var(--x)); padding: 0 22px 0 0; text-align: right; }
-.pin-left::before { left: auto; right: -6px; }
+.pin-left::before,
+.pin-left::after { left: auto; right: -6px; }
 .pin strong {
   color: var(--white);
   font-size: clamp(15px, 1.6vw, 20px);
@@ -1048,8 +1070,11 @@ h3 { font-weight: 700; font-stretch: 108%; }
   .pin { padding-left: 16px; }
   .pin-left { padding: 0 16px 0 0; }
   .pin span { display: none; } /* the roles are in the text above the map */
-  .pin::before { width: 9px; height: 9px; margin-top: -4.5px; left: -4.5px; box-shadow: 0 0 0 4px rgba(142, 193, 242, .25); }
-  .pin-left::before { left: auto; right: -4.5px; }
+  .pin::before,
+  .pin::after { width: 9px; height: 9px; margin-top: -4.5px; left: -4.5px; }
+  .pin::before { box-shadow: 0 0 0 4px rgba(142, 193, 242, .25), 0 0 10px 3px rgba(142, 193, 242, .4); }
+  .pin-left::before,
+  .pin-left::after { left: auto; right: -4.5px; }
 }
 
 /* ---------- Team ---------- */
@@ -1406,6 +1431,18 @@ html:has(.lightbox[open]) { overflow: hidden; }
   .lightbox-prev, .lightbox-next { top: auto; bottom: 18px; margin: 0; }
   .lightbox-prev { left: calc(50% - 60px); }
   .lightbox-next { right: calc(50% - 60px); }
+}
+
+/* ---------- Fade in on scroll (main.js adds these) ---------- */
+
+.reveal { opacity: 0; transform: translateY(18px); }
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity .7s ease-out, transform .7s cubic-bezier(.2, .65, .3, 1);
+}
+@media print {
+  .reveal { opacity: 1; transform: none; }
 }
 
 /* ---------- Motion preferences ---------- */

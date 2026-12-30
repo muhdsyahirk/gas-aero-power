@@ -372,8 +372,7 @@ function buildTurbine(M) {
   machine.add(bladeRings(strutGeo, M.inner, [{ x: 3.98, r0: 0.9, span: 1.05, chord: 0.5, n: 8, stagger: 0.1, phase: 0.5 }]));
 
   /* hot gas glow at the first turbine nozzle */
-  const glow = new THREE.Mesh(revolve([[1.8, 1.0], [1.95, 1.0], [1.95, 1.36], [1.8, 1.36]], 0, TAU, 96), M.glow);
-  machine.add(glow);
+  machine.add(new THREE.Mesh(revolve([[1.8, 1.0], [1.95, 1.0], [1.95, 1.36], [1.8, 1.36]], 0, TAU, 96), M.glow));
 
   /* --- combustion cans: 14 around the casing --- */
   const cans = { shell: [], cover: [], boss: [], liner: [], tp: [], pipes: [] };
@@ -445,7 +444,7 @@ function buildTurbine(M) {
   box(9.4, 0.16, 0.16, 0.9, -2.6, 1.27);
   box(9.4, 0.16, 0.16, 0.9, -2.6, -1.27);
 
-  return { machine, rotor, glow };
+  return { machine, rotor };
 }
 
 /* ---------- airflow ---------- */
@@ -613,14 +612,18 @@ export function mount(stage, { still = false, pixelRatio } = {}) {
   moveTags();
   requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('is-live')));
 
-  /* motion: rotor spin, airflow, gentle sway and a small tilt towards the mouse */
+  /* motion: rotor spin, airflow, gentle sway, and a small tilt towards the
+     mouse while it is over the hero (it eases back to rest when the mouse leaves) */
   let visible = true, running = false, last = 0, t = 0, fadeIn = 0;
   let aimYaw = 0, aimPitch = 0, yaw = 0, pitch = 0;
-  addEventListener('pointermove', e => {
+  const area = stage.closest('.hero') || stage;
+  area.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
-    aimYaw = (e.clientX / innerWidth - 0.5) * 0.16;
-    aimPitch = (e.clientY / innerHeight - 0.5) * -0.07;
+    const r = area.getBoundingClientRect();
+    aimYaw = ((e.clientX - r.left) / r.width - 0.5) * 0.16;
+    aimPitch = ((e.clientY - r.top) / r.height - 0.5) * -0.07;
   }, { passive: true });
+  area.addEventListener('pointerleave', () => { aimYaw = aimPitch = 0; });
 
   const frame = now => {
     if (!visible || document.hidden) { running = false; return; }
@@ -651,5 +654,5 @@ export function mount(stage, { still = false, pixelRatio } = {}) {
   new ResizeObserver(() => { size(); if (!running) renderer.render(scene, camera); }).observe(stage);
   setTimeout(play, 700); // start moving once the cross-fade from the still image is done
 
-  return { canvas, renderer, labels, camera, view: VIEW };
+  return { canvas, renderer, labels };
 }

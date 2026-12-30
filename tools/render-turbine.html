@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Render the turbine still picture</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #0f2a52; color: #fff; font: 15px/1.5 system-ui, sans-serif; }
+    .stage { position: relative; display: inline-block; }
+    .stage img { display: block; width: 900px; max-width: 100%; height: auto; }
+    .stage i { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #8ec1f2; }
+    .box { position: fixed; left: -9999px; top: 0; width: 1800px; height: 967px; }
+    a { color: #8ec1f2; }
+    pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <!-- Renders assets/js/turbine3d.js once, the same model the Home page shows
+       live, and offers the picture for download. Open it through a local
+       server (see README), then save the file over assets/img/turbine-3d.webp
+       and copy the label positions into the t-tag lines of both Home pages. -->
+  <p id="status">Rendering…</p>
+  <div class="stage" id="stage"></div>
+  <p><a id="save" download="turbine-3d.webp" hidden>Download turbine-3d.webp</a></p>
+  <pre id="labels"></pre>
+  <div class="box" id="box"></div>
+  <script type="module">
+    import { mount } from '../assets/js/turbine3d.js';
+    const { canvas, labels } = mount(document.getElementById('box'), { still: true, pixelRatio: 1 });
+    const url = canvas.toDataURL('image/webp', 0.9);
+    const stage = document.getElementById('stage');
+    const img = new Image(); img.src = url; stage.append(img);
+    const spots = labels();
+    for (const [x, y] of Object.values(spots)) {
+      const dot = document.createElement('i'); dot.style.left = x + '%'; dot.style.top = y + '%';
+      stage.append(dot);
+    }
+    const save = document.getElementById('save'); save.href = url; save.hidden = false;
+    document.getElementById('labels').textContent = JSON.stringify(spots, null, 1);
+    document.getElementById('status').textContent = 'Done. Size ' + canvas.width + ' x ' + canvas.height + '.';
+  </script>
+</body>
+</html>
