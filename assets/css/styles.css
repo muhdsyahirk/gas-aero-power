@@ -452,12 +452,12 @@ figure { margin: 0; }
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 40px clamp(40px, 7vw, 112px);
-  align-items: end;
+  align-items: start;
 }
 .page-head .figures { border-top-color: var(--white); }
-.page-head .figure { border-bottom-color: rgba(255, 255, 255, .18); }
+.page-head .figure { padding: 16px 0 18px; border-bottom-color: rgba(255, 255, 255, .18); }
 .page-head .figure dt { color: var(--white); }
-.page-head .figure-num { color: var(--sky); }
+.page-head .figure-num { color: var(--sky); font-size: clamp(44px, 4.6vw, 66px); }
 .page-head .figure-note { color: rgba(255, 255, 255, .7); }
 
 @media (max-width: 820px) {
